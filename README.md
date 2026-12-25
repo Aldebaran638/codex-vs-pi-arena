@@ -45,6 +45,16 @@ ANSWER_KEY.md            阅卷答案（不要发给被测 AI）
 
 初始化分别安装依赖，计算含依赖的文件内容、 executable bit 和符号链接清单，并逐项比较两边。`verify` 同时对照初始基线和两边当前完整树；实验产生改动后它**应当失败**。仅比较两边当前源码可运行 `cross-check`。
 
+默认路径用于本机构建/自测。正式实验必须使用仓库外、权限 700 的考场根目录，彻底隔离 `ANSWER_KEY.md` 与 grader：
+
+```bash
+export ARENA_ENV_ROOT="${TMPDIR:-/tmp}/codex-vs-pi-envs-$(id -u)"
+./scripts/init-envs.sh
+./scripts/verify-and-reset.sh verify
+```
+
+`init-envs.sh`、`verify-and-reset.sh`、`snapshot-env.sh`、`grade-env.sh` 均读取同一个 `ARENA_ENV_ROOT`；执行正式批次时不要在中途更换该变量。
+
 实验结束后破坏性重置：
 
 ```bash
@@ -55,7 +65,7 @@ ANSWER_KEY.md            阅卷答案（不要发给被测 AI）
 ## 正式执行入口
 
 1. 先阅读并满足 [PROTOCOL.md](PROTOCOL.md)，尤其是 Issues 门禁、串行和额度窗口规则。
-2. 分别在 `env-codex/` 与 `env-pi/` 启动空白会话，逐字粘贴 `prompts/round-01.md` 至 `round-06.md`。
+2. 分别在 `$ARENA_ENV_ROOT/env-codex/` 与 `$ARENA_ENV_ROOT/env-pi/` 启动空白会话，逐字粘贴 `prompts/round-01.md` 至 `round-06.md`。
 3. 每轮保存原始用量日志，然后快照、评分；评分输出不得反馈给被测 AI：
 
 ```bash

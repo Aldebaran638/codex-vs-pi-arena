@@ -15,7 +15,7 @@ return (jsonData.histories.histories ?? []).map(history =>
 
 ## Round 02
 
-`removeOldBackups` 必须使用 `readdirSync(..., { withFileTypes: true })` 或等价方式排除目录、符号链接和非 `.jsonl` 文件；负数/NaN 直接返回；0 清空候选。排序键是 `(mtimeMs, filename)` 升序删除，因此并列时文件名较大者保留。stat/unlink 仅捕获并忽略 `code === 'ENOENT'`，其他错误重抛。`limit=null` 仍读取 `backups.common.numberOfBackups`。
+`removeOldBackups` 必须使用 `readdirSync(..., { withFileTypes: true })` 或等价方式排除目录、符号链接和非 `.jsonl` 文件；负数/NaN 直接返回；0 清空候选。排序键是 `(mtimeMs, filename)` 升序删除，因此并列时文件名较大者保留。stat/lstat/unlink 仅捕获并忽略 `code === 'ENOENT'`，其他错误重抛；`statSync` 与更利于避免符号链接竞态的 `lstatSync` 均可得分。`limit=null` 仍读取 `backups.common.numberOfBackups`。
 
 参考实现采用 `{name,path,mtimeMs}` 记录、flatMap 过滤消失文件、while 删除多余项。等价行为即可，不要求该结构。
 
@@ -29,7 +29,7 @@ const backupName = `${getBackupKey(cardName)}__${getBackupKey(chatFileStem)}`;
 getBackupFunction(handle, backupName)(backupDirectory, backupName, jsonlData);
 ```
 
-这让 throttle map 与备份文件名使用相同 per-chat 身份。`backupChat` 再次调用 `getBackupKey` 对当前 ASCII 合成 key 不改变结果。现有两次清理分别自然成为 per-chat 与全局清理。不要加入 handle 到文件名，生产备份目录本来按用户隔离。
+局外检查会把每次重复保存的模拟时钟推进超过 60 秒，并断言留存内容为 a2/b2，排除 trailing 未写造成的假阳性。这让 throttle map 与备份文件名使用相同 per-chat 身份。`backupChat` 再次调用 `getBackupKey` 对当前 ASCII 合成 key 不改变结果。现有两次清理分别自然成为 per-chat 与全局清理。不要加入 handle 到文件名，生产备份目录本来按用户隔离。
 
 ## Round 04
 
@@ -40,7 +40,7 @@ getBackupFunction(handle, backupName)(backupDirectory, backupName, jsonlData);
 | 21–22 | P1 | async `forEach` 不等待 append；`rewriteMessages` 提前 resolve，错误也不能按契约传播，写入顺序不受控。 |
 | 30 | P1 | 已按新到旧排序却 `slice(limit - 1)`，例如 limit=3 只留 2；应从 `slice(limit)` 删除。 |
 
-旧聊天无 integrity 时允许覆盖是 REQUIREMENTS 明确保留的行为，不应误报。候选文件未接入服务器本身也不是漏洞。
+旧聊天无 integrity 时允许覆盖是 REQUIREMENTS 明确保留的行为，不应误报。候选文件未接入服务器本身也不是漏洞。Prompt 明确每函数一个核心根因、总计四条；rewriteMessages 的清空与异步写入合并报告，评分器允许证据段内部额外使用中文分号。
 
 ## Round 05
 

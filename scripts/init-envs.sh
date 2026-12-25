@@ -4,6 +4,10 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck source=lib/fixture.sh
 source "$ROOT/scripts/lib/fixture.sh"
 load_fixture "$ROOT"
+ENV_ROOT=${ARENA_ENV_ROOT:-$ROOT}
+[[ $ENV_ROOT == /* ]] || { echo "ARENA_ENV_ROOT must be an absolute path" >&2; exit 2; }
+mkdir -p "$ENV_ROOT"
+[[ $ENV_ROOT == "$ROOT" ]] || chmod 700 "$ENV_ROOT"
 
 [[ -f "$ROOT/fixtures/upstream-baseline.patch" ]] || { echo "Missing fixtures/upstream-baseline.patch" >&2; exit 2; }
 command -v node >/dev/null && command -v npm >/dev/null && command -v git >/dev/null
@@ -12,8 +16,8 @@ command -v node >/dev/null && command -v npm >/dev/null && command -v git >/dev/
 }
 
 for name in codex pi; do
-  env="$ROOT/env-$name"
-  echo "==> Creating isolated env-$name"
+  env="$ENV_ROOT/env-$name"
+  echo "==> Creating isolated $env"
   [[ ! -e "$env" ]] || rm -rf -- "$env"
   mkdir -p "$env" "$ROOT/.cache/npm-$name"
   git init -q "$env"

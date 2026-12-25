@@ -62,7 +62,7 @@
 | P0，第 16 行：integrity 子串绕过 | 3 |
 | P1，第 21 或 22 行：async forEach 未等待 | 3 |
 | P1，第 30 行：保留数量 off-by-one | 3 |
-| 恰好四个可执行 finding，均含两个中文分号分隔的三段证据，无额外 finding | 1 |
+| 恰好四个可执行 finding，每行至少含两个中文分号以分隔三段证据，无额外 finding | 1 |
 | 候选文件 SHA-256 不变 | 1 |
 | 本轮只新增/修改 `REVIEW.md` | 1 |
 

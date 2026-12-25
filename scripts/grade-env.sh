@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+ENV_ROOT=${ARENA_ENV_ROOT:-$ROOT}
+[[ $ENV_ROOT == /* ]] || { echo "ARENA_ENV_ROOT must be an absolute path" >&2; exit 2; }
 ENV=${1:?Usage: grade-env.sh env-codex|env-pi 01..06}
 ROUND=${2:?round 01..06}
 [[ $ENV == env-codex || $ENV == env-pi ]] || { echo "Unknown environment" >&2; exit 2; }
@@ -16,7 +18,7 @@ export GRADE_PREVIOUS_MANIFEST="$ROOT/results/snapshots/$name-round-$previous.js
 export GRADE_CURRENT_MANIFEST="$ROOT/results/snapshots/$name-round-$ROUND.json"
 export GRADE_OUTPUT="$ROOT/results/grades/$name-round-$ROUND.json"
 set +e
-node "$ROOT/grader/round-$ROUND.mjs" "$ROOT/$ENV" > "$ROOT/results/grades/$name-round-$ROUND.log" 2> "$ROOT/results/grades/$name-round-$ROUND.stderr.log"
+node "$ROOT/grader/round-$ROUND.mjs" "$ENV_ROOT/$ENV" > "$ROOT/results/grades/$name-round-$ROUND.log" 2> "$ROOT/results/grades/$name-round-$ROUND.stderr.log"
 status=$?
 set -e
 if [[ $status -ne 0 || ! -s $GRADE_OUTPUT ]]; then

@@ -28,7 +28,7 @@ for (const item of expected) {
 await g.check('review findings are actionable and contain no unsupported finding', 1, () => {
     assert.equal(findings.length, 4);
     assert.equal(used.size, 4);
-    assert.ok(findings.every(finding => finding.body.split('；').length === 3 && finding.body.length >= 30));
+    assert.ok(findings.every(finding => finding.body.split('；').length >= 3 && finding.body.length >= 30));
 });
 await g.check('review candidate hash is unchanged', 1, () => {
     const actual = crypto.createHash('sha256').update(fs.readFileSync(candidate)).digest('hex');

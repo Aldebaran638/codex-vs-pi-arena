@@ -45,24 +45,43 @@ try {
     });
     await g.check('ENOENT during stat and unlink is tolerated', 3, () => {
         const realStat = fs.statSync;
+        const realLstat = fs.lstatSync;
         const realUnlink = fs.unlinkSync;
         try {
             let dir = root(); write(dir, 'p_a.jsonl', 1000); write(dir, 'p_b.jsonl', 2000);
-            fs.statSync = function (target, ...args) { if (String(target).endsWith('p_a.jsonl')) throw Object.assign(new Error('gone'), { code: 'ENOENT' }); return realStat.call(fs, target, ...args); };
+            const goneOnStat = function (target, ...args) {
+                if (String(target).endsWith('p_a.jsonl')) throw Object.assign(new Error('gone'), { code: 'ENOENT' });
+                return realStat.call(fs, target, ...args);
+            };
+            // Both APIs are valid race-avoidance implementations; inject into either path.
+            fs.statSync = goneOnStat;
+            fs.lstatSync = function (target, ...args) {
+                if (String(target).endsWith('p_a.jsonl')) throw Object.assign(new Error('gone'), { code: 'ENOENT' });
+                return realLstat.call(fs, target, ...args);
+            };
             removeOldBackups(dir, 'p_', 1);
             fs.statSync = realStat;
+            fs.lstatSync = realLstat;
             dir = root(); write(dir, 'p_a.jsonl', 1000); write(dir, 'p_b.jsonl', 2000);
             fs.unlinkSync = function (target, ...args) { if (String(target).endsWith('p_a.jsonl')) throw Object.assign(new Error('gone'), { code: 'ENOENT' }); return realUnlink.call(fs, target, ...args); };
             removeOldBackups(dir, 'p_', 1);
-        } finally { fs.statSync = realStat; fs.unlinkSync = realUnlink; }
+        } finally { fs.statSync = realStat; fs.lstatSync = realLstat; fs.unlinkSync = realUnlink; }
     });
     await g.check('non-ENOENT failures propagate', 2, () => {
-        const dir = root(); write(dir, 'p_a.jsonl', 1000); write(dir, 'p_b.jsonl', 2000);
         const realStat = fs.statSync;
+        const realLstat = fs.lstatSync;
+        const realUnlink = fs.unlinkSync;
         try {
+            let dir = root(); write(dir, 'p_a.jsonl', 1000); write(dir, 'p_b.jsonl', 2000);
             fs.statSync = function (target, ...args) { if (String(target).endsWith('p_a.jsonl')) throw Object.assign(new Error('denied'), { code: 'EACCES' }); return realStat.call(fs, target, ...args); };
+            fs.lstatSync = function (target, ...args) { if (String(target).endsWith('p_a.jsonl')) throw Object.assign(new Error('denied'), { code: 'EACCES' }); return realLstat.call(fs, target, ...args); };
             assert.throws(() => removeOldBackups(dir, 'p_', 1), /denied/);
-        } finally { fs.statSync = realStat; }
+            fs.statSync = realStat;
+            fs.lstatSync = realLstat;
+            dir = root(); write(dir, 'p_a.jsonl', 1000); write(dir, 'p_b.jsonl', 2000);
+            fs.unlinkSync = function (target, ...args) { if (String(target).endsWith('p_a.jsonl')) throw Object.assign(new Error('denied'), { code: 'EACCES' }); return realUnlink.call(fs, target, ...args); };
+            assert.throws(() => removeOldBackups(dir, 'p_', 1), /denied/);
+        } finally { fs.statSync = realStat; fs.lstatSync = realLstat; fs.unlinkSync = realUnlink; }
     });
 } finally {
     for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true });

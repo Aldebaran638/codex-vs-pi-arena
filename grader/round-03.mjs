@@ -51,11 +51,21 @@ try {
     });
     await g.check('per-chat retention quotas remain independent', 4, async () => {
         const { dir, backups } = await scenario();
-        for (const [stem, text] of [['alpha', 'a1'], ['beta', 'b1'], ['alpha', 'a2'], ['beta', 'b2']]) await save(dir, backups, 'u3', 'Char', stem, text);
-        const names = fs.readdirSync(backups);
-        assert.equal(names.filter(x => x.startsWith('chat_char__alpha_')).length, 1);
-        assert.equal(names.filter(x => x.startsWith('chat_char__beta_')).length, 1);
-        assert.equal(names.length, 2);
+        await save(dir, backups, 'u3', 'Char', 'alpha', 'a1');
+        await save(dir, backups, 'u3', 'Char', 'beta', 'b1');
+        // Force both second writes past the 60s throttle; otherwise one file per chat
+        // would be a false positive caused by a pending trailing call, not retention.
+        clock += 61_000;
+        await save(dir, backups, 'u3', 'Char', 'alpha', 'a2');
+        clock += 61_000;
+        await save(dir, backups, 'u3', 'Char', 'beta', 'b2');
+        const alpha = fs.readdirSync(backups).filter(x => x.startsWith('chat_char__alpha_'));
+        const beta = fs.readdirSync(backups).filter(x => x.startsWith('chat_char__beta_'));
+        assert.equal(alpha.length, 1);
+        assert.equal(beta.length, 1);
+        assert.equal(fs.readdirSync(backups).length, 2);
+        assert.match(fs.readFileSync(path.join(backups, alpha[0]), 'utf8'), /a2/);
+        assert.match(fs.readFileSync(path.join(backups, beta[0]), 'utf8'), /b2/);
     });
     await g.check('global backup cap still applies across chats', 2, async () => {
         const { dir, backups } = await scenario();
