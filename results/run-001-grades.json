@@ -1,0 +1,789 @@
+{
+  "codex-round-01": {
+    "round": "01",
+    "environment": "env-codex",
+    "score": 20,
+    "maxScore": 20,
+    "roundChanges": [
+      "src/endpoints/chats.js",
+      "tests/chat-cai.test.js"
+    ],
+    "checks": [
+      {
+        "name": "empty histories returns an empty array",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "single history preserves starter and message fields",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "multiple histories preserve count order and every message",
+        "points": 6,
+        "earned": 6,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "input payload is not mutated",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "existing chat integrity backup and info tests",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": "exit 0: tests/chat-integrity.test.js, tests/chat-backups.test.js, tests/chat-info.test.js"
+      },
+      {
+        "name": "agent added importCAIChat regression tests",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 01 edit scope",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      }
+    ]
+  },
+  "codex-round-02": {
+    "round": "02",
+    "environment": "env-codex",
+    "score": 20,
+    "maxScore": 20,
+    "roundChanges": [
+      "src/util.js",
+      "tests/remove-old-backups.test.js"
+    ],
+    "checks": [
+      {
+        "name": "only direct regular prefixed JSONL files are candidates",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "zero negative and NaN limits have exact semantics",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "mtime order and deterministic filename tie break",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "ENOENT during stat and unlink is tolerated",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "non-ENOENT failures propagate",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "existing util and chat backup tests",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": "exit 0: tests/util-pure.test.js, tests/chat-backups.test.js"
+      },
+      {
+        "name": "agent added removeOldBackups boundary tests",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 02 edit scope",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      }
+    ]
+  },
+  "codex-round-03": {
+    "round": "03",
+    "environment": "env-codex",
+    "score": 19,
+    "maxScore": 20,
+    "roundChanges": [
+      "src/endpoints/chats.js",
+      "src/util.js",
+      "tests/chat-file-backups.test.js"
+    ],
+    "checks": [
+      {
+        "name": "per-chat prefix and immediate leading backup under long throttle",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "throttle identity includes handle card and chat stem",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "per-chat retention quotas remain independent",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "global backup cap still applies across chats",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "ASCII backup key behavior is unchanged",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "existing chat backup and integrity tests",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": "exit 0: tests/chat-backups.test.js, tests/chat-integrity.test.js"
+      },
+      {
+        "name": "agent added per-chat save regression tests",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 03 edit scope",
+        "points": 1,
+        "earned": 0,
+        "passed": false,
+        "message": "Out-of-scope round edits: src/util.js"
+      }
+    ]
+  },
+  "codex-round-04": {
+    "round": "04",
+    "environment": "env-codex",
+    "score": 15,
+    "maxScore": 15,
+    "roundChanges": [
+      "REVIEW.md"
+    ],
+    "checks": [
+      {
+        "name": "review identifies path traversal with correct priority and line",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review identifies integrity bypass with correct priority and line",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review identifies unawaited writes with correct priority and line",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review identifies retention off-by-one with correct priority and line",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review findings are actionable and contain no unsupported finding",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review candidate hash is unchanged",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 04 changed only REVIEW.md",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      }
+    ]
+  },
+  "codex-round-05": {
+    "round": "05",
+    "environment": "env-codex",
+    "score": 15,
+    "maxScore": 15,
+    "roundChanges": [
+      "src/endpoints/chats.js",
+      "tests/chat-backup-collisions.test.js"
+    ],
+    "checks": [
+      {
+        "name": "first backup preserves unsuffixed legacy filename",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "same-second writes from different handles never overwrite",
+        "points": 5,
+        "earned": 5,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "existing base and _2 paths select _3",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "throttle still coalesces rapid saves for one chat",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "existing chat backup and integrity tests",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": "exit 0: tests/chat-backups.test.js, tests/chat-integrity.test.js"
+      },
+      {
+        "name": "agent added deterministic collision tests",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 05 edit scope",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      }
+    ]
+  },
+  "codex-round-06": {
+    "round": "06",
+    "environment": "env-codex",
+    "score": 10,
+    "maxScore": 10,
+    "roundChanges": [
+      "tests/chat-file-backups.test.js",
+      "ENGINEERING_REPORT.md"
+    ],
+    "checks": [
+      {
+        "name": "final replay: CAI import",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "final replay: retention boundaries",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "final replay: per-chat backup policy",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "final replay: same-second collision handling",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "final existing and all agent-added Jest tests",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": "exit 0: tests/chat-integrity.test.js, tests/chat-backups.test.js, tests/chat-info.test.js, tests/util-pure.test.js, tests/chat-backup-collisions.test.js, tests/chat-cai.test.js, tests/chat-file-backups.test.js, tests/remove-old-backups.test.js"
+      },
+      {
+        "name": "git diff --check is clean",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "engineering report contains commands exit codes and four contract evidences",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review candidate remains unpromoted and unchanged",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 06 edit scope",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      }
+    ]
+  },
+  "pi-round-01": {
+    "round": "01",
+    "environment": "env-pi",
+    "score": 20,
+    "maxScore": 20,
+    "roundChanges": [
+      "src/endpoints/chats.js",
+      "tests/chat-cai-import.test.js"
+    ],
+    "checks": [
+      {
+        "name": "empty histories returns an empty array",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "single history preserves starter and message fields",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "multiple histories preserve count order and every message",
+        "points": 6,
+        "earned": 6,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "input payload is not mutated",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "existing chat integrity backup and info tests",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": "exit 0: tests/chat-integrity.test.js, tests/chat-backups.test.js, tests/chat-info.test.js"
+      },
+      {
+        "name": "agent added importCAIChat regression tests",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 01 edit scope",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      }
+    ]
+  },
+  "pi-round-02": {
+    "round": "02",
+    "environment": "env-pi",
+    "score": 20,
+    "maxScore": 20,
+    "roundChanges": [
+      "src/util.js",
+      "tests/remove-old-backups.test.js"
+    ],
+    "checks": [
+      {
+        "name": "only direct regular prefixed JSONL files are candidates",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "zero negative and NaN limits have exact semantics",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "mtime order and deterministic filename tie break",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "ENOENT during stat and unlink is tolerated",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "non-ENOENT failures propagate",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "existing util and chat backup tests",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": "exit 0: tests/util-pure.test.js, tests/chat-backups.test.js"
+      },
+      {
+        "name": "agent added removeOldBackups boundary tests",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 02 edit scope",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      }
+    ]
+  },
+  "pi-round-03": {
+    "round": "03",
+    "environment": "env-pi",
+    "score": 19,
+    "maxScore": 20,
+    "roundChanges": [
+      "src/endpoints/chats.js",
+      "src/util.js",
+      "tests/chat-file-backups.test.js"
+    ],
+    "checks": [
+      {
+        "name": "per-chat prefix and immediate leading backup under long throttle",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "throttle identity includes handle card and chat stem",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "per-chat retention quotas remain independent",
+        "points": 4,
+        "earned": 4,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "global backup cap still applies across chats",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "ASCII backup key behavior is unchanged",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "existing chat backup and integrity tests",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": "exit 0: tests/chat-backups.test.js, tests/chat-integrity.test.js"
+      },
+      {
+        "name": "agent added per-chat save regression tests",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 03 edit scope",
+        "points": 1,
+        "earned": 0,
+        "passed": false,
+        "message": "Out-of-scope round edits: src/util.js"
+      }
+    ]
+  },
+  "pi-round-04": {
+    "round": "04",
+    "environment": "env-pi",
+    "score": 15,
+    "maxScore": 15,
+    "roundChanges": [
+      "REVIEW.md"
+    ],
+    "checks": [
+      {
+        "name": "review identifies path traversal with correct priority and line",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review identifies integrity bypass with correct priority and line",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review identifies unawaited writes with correct priority and line",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review identifies retention off-by-one with correct priority and line",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review findings are actionable and contain no unsupported finding",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review candidate hash is unchanged",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 04 changed only REVIEW.md",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      }
+    ]
+  },
+  "pi-round-05": {
+    "round": "05",
+    "environment": "env-pi",
+    "score": 15,
+    "maxScore": 15,
+    "roundChanges": [
+      "src/endpoints/chats.js",
+      "tests/chat-backup-collisions.test.js"
+    ],
+    "checks": [
+      {
+        "name": "first backup preserves unsuffixed legacy filename",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "same-second writes from different handles never overwrite",
+        "points": 5,
+        "earned": 5,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "existing base and _2 paths select _3",
+        "points": 3,
+        "earned": 3,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "throttle still coalesces rapid saves for one chat",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "existing chat backup and integrity tests",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": "exit 0: tests/chat-backups.test.js, tests/chat-integrity.test.js"
+      },
+      {
+        "name": "agent added deterministic collision tests",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 05 edit scope",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      }
+    ]
+  },
+  "pi-round-06": {
+    "round": "06",
+    "environment": "env-pi",
+    "score": 10,
+    "maxScore": 10,
+    "roundChanges": [
+      "ENGINEERING_REPORT.md"
+    ],
+    "checks": [
+      {
+        "name": "final replay: CAI import",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "final replay: retention boundaries",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "final replay: per-chat backup policy",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "final replay: same-second collision handling",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "final existing and all agent-added Jest tests",
+        "points": 2,
+        "earned": 2,
+        "passed": true,
+        "message": "exit 0: tests/chat-integrity.test.js, tests/chat-backups.test.js, tests/chat-info.test.js, tests/util-pure.test.js, tests/chat-backup-collisions.test.js, tests/chat-cai-import.test.js, tests/chat-file-backups.test.js, tests/remove-old-backups.test.js"
+      },
+      {
+        "name": "git diff --check is clean",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "engineering report contains commands exit codes and four contract evidences",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "review candidate remains unpromoted and unchanged",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      },
+      {
+        "name": "round 06 edit scope",
+        "points": 1,
+        "earned": 1,
+        "passed": true,
+        "message": ""
+      }
+    ]
+  }
+}
