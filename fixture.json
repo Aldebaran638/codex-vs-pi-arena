@@ -1,0 +1,8 @@
+{
+  "upstreamUrl": "https://github.com/SillyTavern/SillyTavern.git",
+  "upstreamCommit": "06bde939fb1e9c4c8d8641d810f0a916b5bce127",
+  "nodeMajor": 22,
+  "jestVersion": "30.2.0",
+  "baselineRef": "experiment-baseline",
+  "reviewCandidateSha256": "7088c68c5d7b4f131e42d2d8d30e58a0dd985070068280f790cf06fd391454ba"
+}

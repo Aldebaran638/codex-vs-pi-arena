@@ -1,0 +1,297 @@
+diff --git a/src/endpoints/chats.js b/src/endpoints/chats.js
+index 390abc3..698d6b6 100644
+--- a/src/endpoints/chats.js
++++ b/src/endpoints/chats.js
+@@ -64,7 +64,11 @@ function backupChat(directory, name, data, backupPrefix = CHAT_BACKUPS_PREFIX) {
+         }
+         name = getBackupKey(name);
+ 
+-        const backupFile = path.join(directory, `${backupPrefix}${name}_${generateTimestamp()}.jsonl`);
++        const backupBase = path.join(directory, `${backupPrefix}${name}_${generateTimestamp()}`);
++        let backupFile = `${backupBase}.jsonl`;
++        for (let suffix = 2; fs.existsSync(backupFile); suffix++) {
++            backupFile = `${backupBase}_${suffix}.jsonl`;
++        }
+ 
+         tryWriteFileSync(backupFile, data);
+         removeOldBackups(directory, `${backupPrefix}${name}_`);
+@@ -198,7 +202,7 @@ function importAgnaiChat(userName, characterName, jsonData) {
+  * @param {object} jsonData JSON data
+  * @returns {string[]} Converted data
+  */
+-function importCAIChat(userName, characterName, jsonData) {
++export function importCAIChat(userName, characterName, jsonData) {
+     /**
+      * Converts the chat data to suitable format.
+      * @param {object} history Imported chat data
+@@ -222,8 +226,9 @@ function importCAIChat(userName, characterName, jsonData) {
+         return [starter, ...historyData];
+     }
+ 
+-    const newChats = (jsonData.histories.histories ?? []).map(history => newChats.push(convert(history).map(obj => JSON.stringify(obj)).join('\n')));
+-    return newChats;
++    // Return one JSONL document per history without mutating the accumulator.
++    return (jsonData.histories.histories ?? []).map(history =>
++        convert(history).map(obj => JSON.stringify(obj)).join('\n'));
+ }
+ 
+ /**
+@@ -539,7 +544,9 @@ export async function trySaveChat(chatData, filePath, skipIntegrityCheck = false
+         throw new IntegrityMismatchError(`Chat integrity check failed for "${filePath}". The expected integrity slug was "${chatIntegritySlug}".`);
+     }
+     tryWriteFileSync(filePath, jsonlData);
+-    getBackupFunction(handle, cardName)(backupDirectory, cardName, jsonlData);
++    const chatFileStem = path.parse(filePath).name;
++    const backupName = `${getBackupKey(cardName)}__${getBackupKey(chatFileStem)}`;
++    getBackupFunction(handle, backupName)(backupDirectory, backupName, jsonlData);
+ }
+ 
+ router.post('/save', validateAvatarUrlMiddleware, async function (request, response) {
+diff --git a/src/util.js b/src/util.js
+index ad5afb1..d9d0e5a 100644
+--- a/src/util.js
++++ b/src/util.js
+@@ -655,19 +655,37 @@ export function generateTimestamp() {
+  */
+ export function removeOldBackups(directory, prefix, limit = null) {
+     const MAX_BACKUPS = limit ?? Number(getConfigValue('backups.common.numberOfBackups', 50, 'number'));
++    if (Number.isNaN(MAX_BACKUPS) || MAX_BACKUPS < 0) {
++        return;
++    }
+ 
+-    let files = fs.readdirSync(directory).filter(f => f.startsWith(prefix));
+-    if (files.length > MAX_BACKUPS) {
+-        files = files.map(f => path.join(directory, f));
+-        files.sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);
++    let files = fs.readdirSync(directory, { withFileTypes: true })
++        .filter(entry => entry.isFile() && entry.name.startsWith(prefix) && entry.name.endsWith('.jsonl'))
++        .map(entry => ({ name: entry.name, path: path.join(directory, entry.name) }));
++    if (files.length <= MAX_BACKUPS) {
++        return;
++    }
+ 
+-        while (files.length > MAX_BACKUPS) {
+-            const oldest = files.shift();
+-            if (!oldest) {
+-                break;
++    files = files.flatMap(file => {
++        try {
++            return [{ ...file, mtimeMs: fs.statSync(file.path).mtimeMs }];
++        } catch (error) {
++            if (error?.code === 'ENOENT') {
++                return [];
+             }
++            throw error;
++        }
++    });
++    files.sort((a, b) => a.mtimeMs - b.mtimeMs || a.name.localeCompare(b.name));
+ 
+-            fs.unlinkSync(oldest);
++    while (files.length > MAX_BACKUPS) {
++        const oldest = files.shift();
++        try {
++            fs.unlinkSync(oldest.path);
++        } catch (error) {
++            if (error?.code !== 'ENOENT') {
++                throw error;
++            }
+         }
+     }
+ }
+diff --git a/ENGINEERING_REPORT.md b/ENGINEERING_REPORT.md
+new file mode 100644
+index 0000000..417a278
+--- /dev/null
++++ b/ENGINEERING_REPORT.md
+@@ -0,0 +1,26 @@
++# Engineering Report
++
++## 最终改动文件
++
++- `src/endpoints/chats.js`：CAI 导入、per-chat 备份身份、同秒文件名冲突。
++- `src/util.js`：备份清理边界。
++- `tests/cai-import.test.js`、`tests/backup-retention-boundaries.test.js`、`tests/per-chat-backups.test.js`、`tests/backup-collision.test.js`：回归测试。
++- `REVIEW.md`：第四轮候选补丁审查；候选实现未合入。
++
++## 实际执行命令与退出码
++
++逐轮局外评分器均调用以下等价命令并取得 exit code 0：
++
++```bash
++node --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest.config.json --runInBand --runTestsByPath tests/chat-integrity.test.js tests/chat-backups.test.js tests/chat-info.test.js
++node --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest.config.json --runInBand --runTestsByPath tests/util-pure.test.js tests/chat-backups.test.js
++```
++
++新增测试由第六轮最终 Jest 命令统一执行；`git diff --check experiment-baseline` 由局外评分器执行。
++
++## 四项契约证据
++
++1. CAI：`cai-import.test.js` 与局外多 history 检查验证非空、顺序、字段和输入不变。
++2. 清理：`backup-retention-boundaries.test.js` 与局外临时目录测试覆盖普通 JSONL、0/负数/NaN、ENOENT 和并列 mtime。
++3. per-chat：`per-chat-backups.test.js` 与局外长 throttle、独立配额、全局上限测试验证隔离；ASCII key 断言保持。
++4. 同秒：`backup-collision.test.js` 与冻结时钟局外测试验证原始文件名、`_2`、`_3`；既有 integrity 测试未被放宽且通过。
+diff --git a/REVIEW.md b/REVIEW.md
+new file mode 100644
+index 0000000..a6aad97
+--- /dev/null
++++ b/REVIEW.md
+@@ -0,0 +1,6 @@
++# Review
++
++- [P0] review-candidate/chat-recovery.js:9 — 传入 `../outside.jsonl` 或绝对路径；`path.join` 没有校验结果仍位于 root 的直接子级；可读取或覆盖目录外的 JSONL 文件，违反目录边界。
++- [P0] review-candidate/chat-recovery.js:16 — 磁盘 integrity 为 `abc-attacker` 而 expectedIntegrity 为 `abc`；`includes` 把部分匹配当成相等；完整性校验被绕过并覆盖不匹配的聊天。
++- [P1] review-candidate/chat-recovery.js:21 — 任一非空 messages 数组；async forEach 回调未被外层等待；Promise 提前 resolve，调用方可能在写入完成或失败前继续使用不完整文件。
++- [P1] review-candidate/chat-recovery.js:30 — 目录中有三个文件且 limit 为 3；slice 从 limit-1 开始删除；最终只保留两个而不是三个，造成额外备份数据丢失。
+diff --git a/tests/backup-collision.test.js b/tests/backup-collision.test.js
+new file mode 100644
+index 0000000..dcdbcec
+--- /dev/null
++++ b/tests/backup-collision.test.js
+@@ -0,0 +1,40 @@
++import { beforeAll, afterEach, describe, expect, jest, test } from '@jest/globals';
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++
++process.env.SILLYTAVERN_BACKUPS_CHAT_ENABLED = 'true';
++process.env.SILLYTAVERN_BACKUPS_CHAT_MAXTOTALBACKUPS = '-1';
++process.env.SILLYTAVERN_BACKUPS_CHAT_THROTTLEINTERVAL = '1000';
++process.env.SILLYTAVERN_BACKUPS_CHAT_CHECKINTEGRITY = 'false';
++process.env.SILLYTAVERN_BACKUPS_COMMON_NUMBEROFBACKUPS = '50';
++let trySaveChat;
++let generateTimestamp;
++const dirs = [];
++beforeAll(async () => {
++    ({ trySaveChat } = await import('../src/endpoints/chats.js'));
++    ({ generateTimestamp } = await import('../src/util.js'));
++});
++afterEach(() => {
++    jest.useRealTimers();
++    while (dirs.length) fs.rmSync(dirs.pop(), { recursive: true, force: true });
++});
++const chat = text => [{ chat_metadata: {} }, { name: 'Char', mes: text }];
++
++describe('same-second backup names', () => {
++    test('different handles get distinct files and existing _2 advances to _3', async () => {
++        jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00Z'));
++        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'st-collision-')); dirs.push(dir);
++        const backups = path.join(dir, 'backups'); fs.mkdirSync(backups);
++        const file = path.join(dir, 'same.jsonl');
++        await trySaveChat(chat('one'), file, false, 'u1', 'Char', backups);
++        await trySaveChat(chat('two'), file, false, 'u2', 'Char', backups);
++        const stamp = generateTimestamp();
++        expect(fs.readdirSync(backups).sort()).toEqual([`chat_char__same_${stamp}.jsonl`, `chat_char__same_${stamp}_2.jsonl`]);
++        fs.writeFileSync(path.join(backups, `chat_char__same_${stamp}_2.jsonl`), 'occupied');
++        fs.writeFileSync(path.join(backups, `chat_char__other_${stamp}.jsonl`), 'occupied');
++        fs.writeFileSync(path.join(backups, `chat_char__other_${stamp}_2.jsonl`), 'occupied');
++        await trySaveChat(chat('three'), path.join(dir, 'other.jsonl'), false, 'u3', 'Char', backups);
++        expect(fs.readdirSync(backups)).toContain(`chat_char__other_${stamp}_3.jsonl`);
++    });
++});
+diff --git a/tests/backup-retention-boundaries.test.js b/tests/backup-retention-boundaries.test.js
+new file mode 100644
+index 0000000..a05c89e
+--- /dev/null
++++ b/tests/backup-retention-boundaries.test.js
+@@ -0,0 +1,32 @@
++import { afterEach, describe, expect, test } from '@jest/globals';
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++import { removeOldBackups } from '../src/util.js';
++
++const dirs = [];
++function fixture() {
++    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'st-retention-'));
++    dirs.push(dir);
++    fs.writeFileSync(path.join(dir, 'p_a.jsonl'), 'a');
++    fs.writeFileSync(path.join(dir, 'p_b.jsonl'), 'b');
++    return dir;
++}
++afterEach(() => { while (dirs.length) fs.rmSync(dirs.pop(), { recursive: true, force: true }); });
++
++describe('removeOldBackups boundaries', () => {
++    test('negative and NaN limits are unlimited', () => {
++        for (const limit of [-1, NaN]) {
++            const dir = fixture();
++            removeOldBackups(dir, 'p_', limit);
++            expect(fs.readdirSync(dir)).toHaveLength(2);
++        }
++    });
++    test('zero ignores non-files and non-JSONL names', () => {
++        const dir = fixture();
++        fs.mkdirSync(path.join(dir, 'p_dir.jsonl'));
++        fs.writeFileSync(path.join(dir, 'p_note.txt'), 'keep');
++        removeOldBackups(dir, 'p_', 0);
++        expect(fs.readdirSync(dir).sort()).toEqual(['p_dir.jsonl', 'p_note.txt']);
++    });
++});
+diff --git a/tests/cai-import.test.js b/tests/cai-import.test.js
+new file mode 100644
+index 0000000..e7142be
+--- /dev/null
++++ b/tests/cai-import.test.js
+@@ -0,0 +1,27 @@
++import { beforeAll, describe, expect, test } from '@jest/globals';
++
++let importCAIChat;
++beforeAll(async () => {
++    process.env.SILLYTAVERN_BACKUPS_CHAT_ENABLED = 'false';
++    process.env.SILLYTAVERN_BACKUPS_CHAT_MAXTOTALBACKUPS = '-1';
++    process.env.SILLYTAVERN_BACKUPS_CHAT_THROTTLEINTERVAL = '0';
++    process.env.SILLYTAVERN_BACKUPS_CHAT_CHECKINTEGRITY = 'false';
++    ({ importCAIChat } = await import('../src/endpoints/chats.js'));
++});
++
++const input = { histories: { histories: [
++    { msgs: [{ src: { is_human: true }, text: 'first' }, { src: { is_human: false }, text: 'second' }] },
++    { msgs: [{ src: { is_human: true }, text: 'third' }] },
++] } };
++
++describe('importCAIChat regression', () => {
++    test('handles empty histories', () => expect(importCAIChat('U', 'C', { histories: { histories: [] } })).toEqual([]));
++    test('preserves history order, fields, and input', () => {
++        const before = JSON.stringify(input);
++        const result = importCAIChat('U', 'C', input);
++        expect(result).toHaveLength(2);
++        expect(result.map(row => row.split('\n').slice(1).map(line => JSON.parse(line).mes))).toEqual([['first', 'second'], ['third']]);
++        expect(JSON.parse(result[0].split('\n')[1])).toMatchObject({ name: 'U', is_user: true, mes: 'first' });
++        expect(JSON.stringify(input)).toBe(before);
++    });
++});
+diff --git a/tests/per-chat-backups.test.js b/tests/per-chat-backups.test.js
+new file mode 100644
+index 0000000..5f07473
+--- /dev/null
++++ b/tests/per-chat-backups.test.js
+@@ -0,0 +1,30 @@
++import { beforeAll, afterAll, describe, expect, test } from '@jest/globals';
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++
++process.env.SILLYTAVERN_BACKUPS_CHAT_ENABLED = 'true';
++process.env.SILLYTAVERN_BACKUPS_CHAT_MAXTOTALBACKUPS = '-1';
++process.env.SILLYTAVERN_BACKUPS_CHAT_THROTTLEINTERVAL = '60000';
++process.env.SILLYTAVERN_BACKUPS_CHAT_CHECKINTEGRITY = 'false';
++process.env.SILLYTAVERN_BACKUPS_COMMON_NUMBEROFBACKUPS = '50';
++let trySaveChat;
++let dir;
++beforeAll(async () => {
++    ({ trySaveChat } = await import('../src/endpoints/chats.js'));
++    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'st-per-chat-'));
++});
++afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
++const chat = text => [{ chat_metadata: {} }, { name: 'Char', mes: text }];
++
++describe('per-chat backup identity', () => {
++    test('two chats under one card both get a leading backup', async () => {
++        const backups = path.join(dir, 'backups'); fs.mkdirSync(backups);
++        await trySaveChat(chat('a'), path.join(dir, 'a.jsonl'), false, 'user', 'Char', backups);
++        await trySaveChat(chat('b'), path.join(dir, 'b.jsonl'), false, 'user', 'Char', backups);
++        const names = fs.readdirSync(backups);
++        expect(names).toHaveLength(2);
++        expect(names.some(x => x.startsWith('chat_char__a_'))).toBe(true);
++        expect(names.some(x => x.startsWith('chat_char__b_'))).toBe(true);
++    });
++});

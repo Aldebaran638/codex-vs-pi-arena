@@ -1,0 +1,15 @@
+# Locally initialized, isolated examination worktrees (never commit dependencies).
+env-codex/
+env-pi/
+.cache/
+
+# Raw logs can contain account or session metadata; keep them local.
+results/logs/
+results/patches/
+results/snapshots/
+results/grades/
+results/*.local.*
+
+node_modules/
+*.log
+.DS_Store
